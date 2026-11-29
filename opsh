@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""
+opsh — Mini-shell en Python (Projet 2, Systèmes d'Exploitation, UIR/ESIN)
+
+Utilisation :
+    ./opsh                       mode interactif (prompt « opsh> »)
+    ./opsh script.opsh [args]    mode script ($0, $1, ...)
+    ./opsh -c "commande"         exécute une seule commande
+    ... | ./opsh                 lit les commandes sur l'entrée standard
+"""
+
+import os
+import sys
+
+# Permet de lancer ./opsh depuis n'importe quel dossier.
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
+from opshlib.shell import Shell  # noqa: E402
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+
+    if len(argv) >= 3 and argv[1] == "-c":
+        sh = Shell(interactive=False, script_name="opsh", args=argv[3:])
+        return sh.run_script_text(argv[2])
+
+    if len(argv) >= 2:
+        path = argv[1]
+        try:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+        except OSError as e:
+            print(f"opsh: {path}: {e.strerror}", file=sys.stderr)
+            return 127
+        sh = Shell(interactive=False, script_name=path, args=argv[2:])
+        return sh.run_script_text(text)
+
+    if sys.stdin.isatty():
+        sh = Shell(interactive=True)
+        return sh.repl()
+
+    sh = Shell(interactive=False)
+    return sh.run_script_text(sys.stdin.read())
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
