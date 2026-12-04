@@ -1,85 +1,220 @@
-# opsh — Mini-shell en Python
 
-Projet 2 du module **Systèmes d'Exploitation** (UIR/ESIN).
-`opsh` est un interpréteur de commandes écrit en Python. Il lit une commande, la découpe, puis la lance avec les vrais appels système Unix (`fork`, `execvp`, `waitpid`, `pipe`, `dup2`, signaux). Il reprend les mécanismes de Bash avec des commandes renommées et un pipe qui s'écrit `->`.
+# OPSH — Python Mini-Shell
 
-## Installation et lancement
+Projet du module **Systèmes d'Exploitation — UIR / ESIN**.
 
-Il faut Linux (ou macOS) et Python ≥ 3.9. Aucune bibliothèque externe.
+OPSH est un mini-shell développé en Python qui reproduit plusieurs mécanismes d'un interpréteur de commandes Unix. Il permet d'exécuter des commandes, de gérer les processus, d'utiliser des pipes et des redirections, ainsi que de manipuler les variables et les scripts shell.
+
+Le projet utilise les appels système Unix tels que `fork()`, `execvp()`, `waitpid()`, `pipe()` et `dup2()`.
+
+## 1. Prérequis
+
+- Linux ou environnement Unix compatible.
+- Python 3.9 ou version supérieure.
+- Aucune bibliothèque Python externe nécessaire.
+
+## 2. Installation et lancement
+
+Cloner le dépôt :
 
 ```bash
-git clone <url-du-depot> && cd <depot>
-chmod +x code/opsh
-./code/opsh                          # mode interactif
-./code/opsh code/examples/demo.opsh Alice Bob   # mode script
-./code/opsh -c 'say hello -> wc -c'  # une seule commande
-python3 code/tests/run_tests.py      # tests automatiques
+git clone https://github.com/projet-system/OPSH.git
+cd OPSH
 ```
 
-Optionnel : `cp code/examples/opshrc.example ~/.opshrc` (exécuté au démarrage).
+Lancer le shell interactif :
 
-## Commandes
+```bash
+./opsh
+```
 
-| Bash | opsh | Type |
+Le prompt suivant apparaît :
+
+```text
+opsh>
+```
+
+Pour quitter :
+
+```bash
+quit
+```
+
+## 3. Commandes disponibles
+
+| Commande Bash | Commande OPSH | Description |
 |---|---|---|
-| `cd` | `go` | builtin |
-| `exit` | `quit` | builtin |
-| `pwd` | `path` | builtin |
-| `echo` | `say` | builtin |
-| `help` | `info` | builtin |
-| `history` | `past` | builtin |
-| — | `osinfo` | builtin |
-| `ls` / `cat` / `cp` / `mv` / `rm` / `mkdir` / `touch` | `list` / `show` / `copy` / `move` / `del` / `newdir` / `newfile` | alias → programme externe |
-| `\|` | `->` | pipe |
+| `cd` | `go` | Changer de répertoire |
+| `exit` | `quit` | Quitter le shell |
+| `pwd` | `path` | Afficher le répertoire courant |
+| `echo` | `say` | Afficher du texte |
+| `help` | `info` | Afficher l'aide |
+| `history` | `past` | Consulter l'historique |
+| `ls` | `list` | Lister les fichiers |
+| `cat` | `show` | Afficher un fichier |
+| `cp` | `copy` | Copier un fichier |
+| `mv` | `move` | Déplacer un fichier |
+| `rm` | `del` | Supprimer un fichier |
+| `mkdir` | `newdir` | Créer un répertoire |
+| `touch` | `newfile` | Créer un fichier |
 
-Autres builtins : `export`, `unset`, `alias`, `unalias`, `jobs`, `fg`, `bg`, `wait`, `source` (`.`), `read`, `true`, `false`, `break`, `continue`.
+Autres commandes internes :
 
-## Fonctionnalités (jalons du sujet)
+`export`, `unset`, `alias`, `unalias`, `osinfo`, `jobs`, `fg`, `bg`, `wait`, `source`, `read`, `true`, `false`, `break`, `continue`.
 
-1. **REPL** : prompt `opsh>`, lexer + parser, exécution par `os.fork()` + `os.execvp()`. Une saisie incomplète (`if` sans `fi`, guillemet ouvert) affiche le prompt de continuation `>`.
-2. **Builtins et alias** de la table ; **redirections** `>`, `>>`, `<`, `2>`, `2>>`, `&>`, `2>&1`.
-3. **Pipes** `->` (n commandes), **arrière-plan** `&`, **signaux** : Ctrl-C (`SIGINT`) n'interrompt que la commande au premier plan, et `SIGCHLD` récolte les tâches de fond (pas de zombies). Opérateurs `;`, `&&` et `||`.
-4. **Variables** : `$VAR`, `${VAR}`, `${VAR:-défaut}`, `${#VAR}`, `export`, `$?`, `$!`, `$$`, `$#`, `$0..$9`, `$@`, `VAR=x cmd`.
-5. **Substitution** `$(...)` et `` `...` ``, arithmétique `$((...))`, `~/.opshrc`, historique persistant (`~/.opsh_history`, `past`, `!!`, `!n`), **complétion Tab** (commandes puis fichiers).
-6. **Mode script** `opsh script.opsh` avec `if/elif/else`, `for`, `while`, `until`, `break`, `continue`, commentaires `#`. Option : **job control** `jobs`, `fg`, `bg` et Ctrl-Z.
+## 4. Fonctionnalités principales
 
-## Démo de soutenance
+### 4.1 Exécution des commandes
 
+- Interpréteur interactif avec prompt `opsh>`.
+- Analyse lexicale et syntaxique des commandes.
+- Exécution des programmes externes avec `fork()` et `execvp()`.
+- Gestion des commandes internes (builtins).
+
+### 4.2 Redirections et pipes
+
+Redirections :
+
+- `>` : redirection de la sortie.
+- `>>` : ajout à un fichier.
+- `<` : redirection de l'entrée.
+- `2>` et `2>>` : redirection de la sortie d'erreur.
+- `&>` : redirection de stdout et stderr.
+- `2>&1` : redirection de stderr vers stdout.
+
+Les pipes utilisent l'opérateur `->` :
+
+```bash
+say hello -> wc -c
 ```
+
+### 4.3 Gestion des processus et des tâches (Job Control)
+
+OPSH prend en charge la gestion des tâches en arrière-plan et au premier plan.
+
+Commandes disponibles :
+
+- `jobs` : afficher les tâches.
+- `bg` : reprendre une tâche en arrière-plan.
+- `fg` : reprendre une tâche au premier plan.
+- `&` : lancer une commande en arrière-plan.
+
+Gestion des signaux :
+
+- `Ctrl+C` (`SIGINT`) : interrompre la commande au premier plan.
+- `Ctrl+Z` (`SIGTSTP`) : suspendre la commande au premier plan.
+- `SIGCHLD` : détecter les changements d'état des processus enfants.
+
+Les scénarios de suspension, de reprise au premier plan et en arrière-plan ont été testés manuellement.
+
+### 4.4 Variables et expansions
+
+Le shell prend en charge :
+
+- `$VAR` et `${VAR}`.
+- `${VAR:-défaut}`.
+- `${#VAR}`.
+- `$?`, `$!`, `$$`.
+- `$#`, `$0` à `$9`, `$@`.
+- `VAR=x cmd`.
+- `$(...)` et les substitutions arithmétiques `$((...))`.
+- Expansion de `~` et globbing.
+
+### 4.5 Structures de contrôle et scripts
+
+Structures documentées :
+
+- `if`, `elif`, `else`.
+- `for`, `while`, `until`.
+- `break` et `continue`.
+- Commentaires commençant par `#`.
+
+Autres fonctionnalités :
+
+- Fichier de configuration `~/.opshrc`.
+- Historique persistant `~/.opsh_history`.
+- Complétion avec la touche Tab.
+- Opérateurs `;`, `&&` et `||`.
+
+## 5. Exemples d'utilisation
+
+```bash
 opsh> list
 opsh> go ..
 opsh> path
-opsh> say hello > f.txt
-opsh> show f.txt
-opsh> show f.txt -> wc -l
+opsh> say Bonjour
+opsh> say Bonjour > resultat.txt
+opsh> show resultat.txt
+opsh> show resultat.txt -> wc -l
 opsh> sleep 10 &
-opsh> ps
-opsh> osinfo
+opsh> jobs
 ```
 
-## Architecture
+Exemple de gestion d'une tâche :
 
+```bash
+opsh> sleep 30
 ```
-code/
-├── opsh                  point d'entrée (interactif / script / -c)
+
+Appuyer sur `Ctrl+Z` pour suspendre la tâche, puis :
+
+```bash
+opsh> jobs
+opsh> bg %1
+opsh> jobs
+opsh> fg %1
+```
+
+Appuyer sur `Ctrl+C` pour interrompre la commande au premier plan.
+
+## 6. Architecture du projet
+
+```text
+OPSH/
+├── opsh
 ├── opshlib/
-│   ├── lexer.py          texte → tokens (mots, ->, >, &, ;, ...)
-│   ├── parser.py         tokens → arbre (Simple, Pipeline, AndOr, If, For, While)
-│   ├── repl.py           boucle, prompt, historique, complétion, .opshrc
-│   ├── builtins.py       go, quit, path, say, info, past, osinfo, export, alias...
-│   ├── redirect.py       open + dup2 sur les descripteurs 0/1/2
-│   ├── executor.py       fork / execvp / waitpid, pipes
-│   ├── jobs.py           arrière-plan, SIGCHLD, SIGINT, jobs/fg/bg
-│   ├── expand.py         $VAR, $(...), $((...)), ~, *, guillemets
-│   ├── control.py        if / for / while / until
-│   ├── errors.py         exceptions internes
-│   └── shell.py          classe Shell qui assemble tous les modules
-├── examples/             demo.opsh, opshrc.example
-└── tests/run_tests.py    tests automatiques (un par fonctionnalité)
+│   ├── __init__.py
+│   ├── lexer.py
+│   ├── parser.py
+│   ├── repl.py
+│   ├── builtins.py
+│   ├── redirect.py
+│   ├── executor.py
+│   ├── jobs.py
+│   ├── expand.py
+│   ├── control.py
+│   ├── errors.py
+│   └── shell.py
+├── code/
+│   ├── __init__.py
+│   ├── pipes.py
+│   └── redirections.py
+└── README.md
 ```
 
-Le chemin d'une commande : `repl.py` lit la ligne → `lexer.py` la découpe → `parser.py` construit l'arbre → `executor.py` le parcourt. Pour chaque commande simple, `expand.py` développe les mots. Un builtin s'exécute dans le shell, avec `redirect.py` qui sauvegarde puis restaure les descripteurs. Un programme externe est lancé par `fork` + `execvp`.
+### Rôle des modules principaux
 
-## Limites connues
+| Module | Responsabilité |
+|---|---|
+| `opsh` | Point d'entrée du programme |
+| `lexer.py` | Découpage des commandes en tokens |
+| `parser.py` | Analyse syntaxique |
+| `repl.py` | Boucle interactive et historique |
+| `builtins.py` | Commandes internes |
+| `executor.py` | Exécution des commandes et pipelines |
+| `jobs.py` | Gestion des processus et des tâches |
+| `redirect.py` | Gestion des redirections |
+| `expand.py` | Expansion des variables et expressions |
+| `control.py` | Structures de contrôle |
+| `shell.py` | Coordination des modules |
+| `errors.py` | Gestion des erreurs |
 
-Pas de fonctions shell, de sous-shells `( ... )`, de here-documents `<<`, ni de `case`. Le globbing ne gère que `* ? [...]`.
+## 7. Limites connues
+
+Certaines fonctionnalités avancées de Bash ne sont pas prises en charge, notamment les fonctions shell, les sous-shells `( ... )`, les here-documents `<<` et la structure `case`.
+
+Le globbing est limité aux motifs `*`, `?` et `[...]`.
+
+---
+
+**Projet OPSH — Systèmes d'Exploitation — UIR / ESIN**
