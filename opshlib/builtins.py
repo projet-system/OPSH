@@ -15,6 +15,7 @@ l'exécution, puis ls est lancé normalement par fork/exec.
 """
 
 import os
+import signal
 import sys
 
 from .errors import ShellExit, BreakLoop, ContinueLoop
@@ -299,3 +300,90 @@ def b_break(sh, args):
 @builtin("continue")
 def b_continue(sh, args):
     raise ContinueLoop(int(args[0]) if args else 1)
+
+
+# ---------------------------------------------------------------------------
+# Gestion des tâches en arrière-plan
+# ---------------------------------------------------------------------------
+@builtin("jobs")
+def b_jobs(sh, args):
+    """jobs : affiche les tâches en arrière-plan."""
+    sh.poll_jobs()
+
+    for job in sh.jobs:
+        print(f"[{job.id}] {job.state}\\t{job.text}")
+
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Reprise des tâches : fg et bg
+# ---------------------------------------------------------------------------
+def find_job(sh, args, command):
+    if len(args) > 1:
+        err(f"{command}: usage : {command} [%numero]")
+        return None
+
+    sh.poll_jobs()
+    active_jobs = [job for job in sh.jobs if job.state != "Done"]
+
+    if not active_jobs:
+        err(f"{command}: aucune tâche active")
+        return None
+
+    if not args:
+        return active_jobs[-1]
+
+    number = args[0].removeprefix("%")
+
+    if not number.isdigit():
+        err(f"{command}: identifiant invalide : {args[0]}")
+        return None
+
+    for job in active_jobs:
+        if job.id == int(number):
+            return job
+
+    err(f"{command}: tâche introuvable : {args[0]}")
+    return None
+
+
+@builtin("fg")
+def b_fg(sh, args):
+    """fg [%numero] : reprend une tâche au premier plan."""
+    job = find_job(sh, args, "fg")
+    if job is None:
+        return 1
+
+    if job in sh.jobs:
+        sh.jobs.remove(job)
+
+    job.reported_state = "Running"
+    print(job.text, flush=True)
+    return sh.wait_foreground(job)
+
+
+@builtin("bg")
+def b_bg(sh, args):
+    """bg [%numero] : reprend une tâche en arrière-plan."""
+    job = find_job(sh, args, "bg")
+    if job is None:
+        return 1
+
+    if job.state == "Stopped":
+        try:
+            os.killpg(job.pgid, signal.SIGCONT)
+        except ProcessLookupError:
+            sh.poll_jobs()
+            err("bg: la tâche n'existe plus")
+            return 1
+
+        for pid in job.pids:
+            if job.states[pid] == "stopped":
+                job.states[pid] = "running"
+
+        job.stop_signal = None
+        job.reported_state = "Running"
+
+    print(f"[{job.id}] {job.text}")
+    return 0

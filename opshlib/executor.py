@@ -177,9 +177,7 @@ class ExecutorMixin:
                 status = 1
                 try:
                     if self.job_control:
-                        os.setpgid(0, pgid)       # même groupe que la tâche
-                        if not background:
-                            self.give_terminal(pgid or os.getpid())
+                        os.setpgid(0, pgid or 0)
                     self.reset_child_signals(background)
                     if prev_read is not None:     # entrée = sortie du précédent
                         os.dup2(prev_read, 0)
@@ -215,7 +213,7 @@ class ExecutorMixin:
                 try:
                     os.setpgid(pid, pgid or pid)
                 except (PermissionError, ProcessLookupError):
-                    pass                # l'enfant l'a déjà fait (ou a fini)
+                    pass
             pgid = pgid or pid
             pids.append(pid)
             if prev_read is not None:
