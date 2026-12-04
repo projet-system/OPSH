@@ -14,7 +14,7 @@ import sys
 
 # Permet de lancer ./opsh depuis n'importe quel dossier.
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "code"))
 from opshlib.shell import Shell  # noqa: E402
 
 
